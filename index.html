@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drag & Design - Pro Web Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-canvas: #eef2f6;   
+  --accent-blue: #0d99ff; 
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08);
+  --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body, html { width: 100%; height: 100%; font-family: 'Inter', sans-serif; background-color: var(--bg-canvas); color: #111; overflow: hidden; font-size: 12px; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* Premium Dark Toolbar */
+.toolbar-wrapper { display: flex; flex-direction: column; z-index: 100; flex-shrink: 0; background: #111; }
+.toolbar { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid #222; }
+.toolbar-section { display: flex; align-items: center; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #fff; letter-spacing: -0.5px; }
+.logo svg { width: 18px; height: 18px; fill: #fff; }
+
+.project-tabs { display: flex; background: #111; padding: 0 16px; height: 36px; align-items: flex-end; border-bottom: 1px solid #222; }
+.p-tab { padding: 8px 16px; background: transparent; border-radius: 6px 6px 0 0; color: #888; cursor: pointer; font-weight: 500; font-size: 11px; display: flex; align-items: center; gap: 8px; transition: 0.2s; border-bottom: 2px solid transparent; }
+.p-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.p-tab.active { background: #222; color: #fff; border-bottom-color: var(--accent-blue); }
+.p-close { font-size: 14px; opacity: 0.5; transition: 0.2s; } .p-close:hover { opacity: 1; color: #ff4444; }
+.add-tab { padding: 8px 12px; font-size: 14px; }
+
+.btn-icon { padding: 6px; border-radius: 6px; color: #aaa; cursor: pointer; background: transparent; border: none; display: flex; align-items: center; transition: 0.2s; }
+.btn-icon:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.btn-icon.active { color: var(--accent-blue); background: rgba(13,153,255,0.15); }
+.btn-primary { background: var(--accent-blue); color: white; border: none; font-weight: 600; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; transition: 0.2s; }
+.btn-primary:hover { filter: brightness(1.1); box-shadow: 0 4px 12px rgba(13,153,255,0.3); }
+.btn-outline-dark { background: transparent; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 8px 14px; font-weight: 500; font-size: 11px; cursor: pointer; transition: 0.2s; }
+.btn-outline-dark:hover { background: #222; border-color: #666; }
+
+/* Workspace & Sidebars */
+.workspace { display: flex; flex: 1; overflow: hidden; }
+.sidebar { width: 260px; background: #fff; display: flex; flex-direction: column; flex-shrink: 0; z-index: 50; }
+.sidebar-left { border-right: 1px solid #e5e5e5; }
+.sidebar-right { width: 300px; border-left: 1px solid #e5e5e5; background: #fcfcfc; }
+
+.sidebar-tabs { display: flex; border-bottom: 1px solid #e5e5e5; background: #fff; }
+.sidebar-tab { flex: 1; text-align: center; padding: 12px 0; font-size: 10px; font-weight: 700; color: #888; cursor: pointer; border-bottom: 2px solid transparent; text-transform: uppercase; transition: 0.2s; letter-spacing: 0.5px; }
+.sidebar-tab:hover { color: #111; }
+.sidebar-tab.active { color: #111; border-bottom-color: #111; }
+.tab-content { display: none; height: 100%; overflow-y: auto; padding: 16px; }
+.tab-content.active { display: block; }
+
+/* Palette Elements */
+.palette-card { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: grab; user-select: none; transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--shadow-sm); }
+.palette-card:hover { border-color: var(--accent-blue); transform: translateY(-2px); box-shadow: var(--shadow-md); color: var(--accent-blue); }
+.palette-card svg { stroke: currentColor !important; transition: 0.2s; }
+
+/* Layer Tree */
+.layer-item { padding: 6px 8px; font-size: 11px; color: #333; cursor: default; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; transition: 0.1s; margin-bottom: 2px; }
+.layer-item:hover { background: #f0f0f0; }
+.layer-item.active { background: rgba(13,153,255,0.1); color: var(--accent-blue); font-weight: 600; }
+.layer-actions { display: none; gap: 4px; }
+.layer-item:hover .layer-actions { display: flex; }
+.layer-btn { font-size: 10px; color: #888; padding: 2px 6px; background: #fff; border-radius: 4px; cursor: pointer; border: 1px solid #ddd; display:flex; align-items:center; }
+.layer-btn:hover { color: #111; border-color: #999; }
+
+/* Canvas Area */
+.canvas-wrapper { flex: 1; position: relative; overflow: hidden; background: var(--bg-canvas); }
+.canvas-scroll-area { width: 100%; height: 100%; overflow: auto; position: relative; display: flex; justify-content: center; padding: 60px; }
+#canvas-container { background-color: #ffffff; width: 100%; min-height: 100%; position: relative; box-shadow: var(--shadow-md); transform-origin: center top; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+#canvas { min-height: 100%; width: 100%; position: relative; outline: none; }
+.canvas-element { outline: 1px solid transparent; cursor: default; box-sizing: border-box; }
+.canvas-element:hover { outline: 1px solid rgba(13,153,255,0.4); }
+*[contenteditable="true"] { outline: 2px solid var(--accent-blue) !important; cursor: text !important; }
+
+/* Snapping & Selection */
+.snap-line { position: absolute; background: #ff00ff; z-index: 9999; pointer-events: none; display: none; }
+.selection-box { position: absolute; border: 1px solid var(--accent-blue); pointer-events: none; z-index: 9000; display: none; }
+.selection-label { position: absolute; top: -20px; left: -1px; background: var(--accent-blue); color: white; font-size: 9px; font-weight: 700; padding: 3px 6px; border-radius: 3px; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.5px; }
+.resize-handle { position: absolute; width: 8px; height: 8px; background: #fff; border: 1px solid var(--accent-blue); border-radius: 50%; pointer-events: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+.rh-nw { top: -4px; left: -4px; cursor: nwse-resize; } .rh-n { top: -4px; left: calc(50% - 4px); cursor: ns-resize; } .rh-ne { top: -4px; right: -4px; cursor: nesw-resize; }
+.rh-e { top: calc(50% - 4px); right: -4px; cursor: ew-resize; } .rh-se { bottom: -4px; right: -4px; cursor: nwse-resize; } .rh-s { bottom: -4px; left: calc(50% - 4px); cursor: ns-resize; }
+.rh-sw { bottom: -4px; left: -4px; cursor: nesw-resize; } .rh-w { top: calc(50% - 4px); left: -4px; cursor: ew-resize; }
+
+/* Non-Coder Friendly Properties Panel */
+.prop-section { padding: 20px 16px; border-bottom: 1px solid #e5e5e5; }
+.prop-title { font-size: 11px; font-weight: 700; color: #111; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.control-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; width: 100%; gap: 12px; }
+.control-label { font-size: 11px; color: #666; font-weight: 500; width: 70px; flex-shrink: 0; }
+.control-label-sm { font-size: 9px; color: #888; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; display: block; text-align: center; letter-spacing: 0.5px; }
+
+.control-input-wrap { flex: 1; position: relative; }
+.control-input { width: 100%; border: 1px solid transparent; background: #f0f0f0; border-radius: 6px; padding: 8px 10px; font-size: 11px; color: #111; transition: 0.15s; outline: none; font-family: 'Inter', sans-serif; font-weight: 500; }
+.control-input:hover { background: #e8e8e8; }
+.control-input:focus { background: #fff; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(13,153,255,0.15); }
+
+.control-row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.control-row-grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+
+.control-select { width: 100%; border: 1px solid transparent; background: #f0f0f0; border-radius: 6px; padding: 8px 10px; font-size: 11px; font-weight: 500; color: #111; appearance: none; outline: none; cursor: pointer; transition: 0.15s; }
+.control-select:hover { background: #e8e8e8; }
+.control-select:focus { background: #fff; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(13,153,255,0.15); }
+
+.segmented-control { display: flex; background: #f0f0f0; border-radius: 6px; padding: 3px; margin-bottom: 16px; width: 100%; gap: 2px; }
+.sc-item { flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: #666; padding: 6px 0; border-radius: 4px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+.sc-item:hover { color: #111; }
+.sc-item.active { background: #fff; color: #111; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.sc-item svg { width: 14px; height: 14px; }
+
+.control-color-wrap { flex: 1; display: flex; align-items: center; background: #f0f0f0; border-radius: 6px; padding: 3px 6px; gap: 8px; border: 1px solid transparent; transition: 0.15s; }
+.control-color-wrap:focus-within { background: #fff; border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(13,153,255,0.15); }
+.control-color-picker { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #ddd; cursor: pointer; padding: 0; background: none; flex-shrink: 0; }
+.control-color-picker::-webkit-color-swatch-wrapper { padding: 0; } 
+.control-color-picker::-webkit-color-swatch { border: none; border-radius: 3px; }
+.control-color-text { flex: 1; background: transparent !important; padding: 4px 0 !important; border: none !important; box-shadow: none !important; font-family: 'JetBrains Mono', monospace; text-transform: uppercase; }
+
+.control-slider { flex: 1; -webkit-appearance: none; height: 4px; background: #ddd; border-radius: 2px; outline: none; }
+.control-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; cursor: pointer; border: 2px solid var(--accent-blue); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+.toggle-switch { position: relative; display: inline-block; width: 34px; height: 20px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ddd; transition: .2s; border-radius: 20px; }
+.toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .2s; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+.toggle-switch input:checked + .toggle-slider { background-color: var(--accent-blue); }
+.toggle-switch input:checked + .toggle-slider:before { transform: translateX(14px); }
+
+.btn-secondary { width: 100%; background: #fff; border: 1px solid #ddd; color: #111; font-size: 11px; font-weight: 600; padding: 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.02); }
+.btn-secondary:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(13,153,255,0.02); box-shadow: 0 2px 4px rgba(13,153,255,0.1); }
+.btn-secondary svg { stroke: currentColor; }
+
+/* Context Menu */
+.context-menu { position: fixed; background: #fff; border: 1px solid #e5e5e5; box-shadow: var(--shadow-lg); border-radius: 8px; padding: 6px; width: 200px; z-index: 10000; display: none; }
+.cm-item { padding: 8px 12px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.1s; font-weight: 500; font-size: 12px; color: #333; }
+.cm-item:hover { background: var(--accent-blue); color: #fff; }
+.cm-shortcut { color: #999; font-size: 10px; }
+.cm-item:hover .cm-shortcut { color: rgba(255,255,255,0.8); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="toolbar-wrapper">
+    <header class="toolbar">
+      <div class="toolbar-section">
+        <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10l6 6m0-6l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Drag & Design Pro</div>
+      </div>
+      <div class="toolbar-section">
+        <button class="btn-icon active" onclick="app.setDevice('100%', this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></button>
+        <button class="btn-icon" onclick="app.setDevice('768px', this)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></button>
+        <button class="btn-icon" onclick="app.setDevice('375px', this)"><svg width="12" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></button>
+      </div>
+      <div class="toolbar-section" style="gap: 16px;">
+        <button class="btn-outline-dark" onclick="app.importHTML()"><svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Import HTML</button>
+        <button class="btn-primary" onclick="app.exportHTML()">Publish Site</button>
+      </div>
+    </header>
+    <div class="project-tabs" id="project-tabs"></div>
+  </div>
+
+  <div class="workspace">
+    <aside class="sidebar sidebar-left">
+      <div class="sidebar-tabs">
+        <div class="sidebar-tab active" data-tab="insert">Components</div>
+        <div class="sidebar-tab" data-tab="layers">Layers Tree</div>
+      </div>
+      <div class="tab-content active" id="tab-insert">
+        <div id="palette-categories"></div>
+      </div>
+      <div class="tab-content" id="tab-layers">
+        <div id="layers-list"></div>
+      </div>
+    </aside>
+
+    <main class="canvas-wrapper">
+      <div class="canvas-scroll-area" id="canvas-scroll">
+        <div id="canvas-container">
+          <div id="canvas"></div>
+          
+          <div id="selection-box" class="selection-box">
+            <div class="selection-label" id="selection-label">Div</div>
+            <div class="resize-handle rh-nw" data-dir="nw"></div><div class="resize-handle rh-n" data-dir="n"></div>
+            <div class="resize-handle rh-ne" data-dir="ne"></div><div class="resize-handle rh-e" data-dir="e"></div>
+            <div class="resize-handle rh-se" data-dir="se"></div><div class="resize-handle rh-s" data-dir="s"></div>
+            <div class="resize-handle rh-sw" data-dir="sw"></div><div class="resize-handle rh-w" data-dir="w"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar sidebar-right">
+      <div id="props-content" style="height: 100%; overflow-y: auto;"></div>
+    </aside>
+  </div>
+</div>
+
+<div id="context-menu" class="context-menu">
+  <div class="cm-item" onclick="app.contextAction('copy')">Copy Element <span class="cm-shortcut">Ctrl C</span></div>
+  <div class="cm-item" onclick="app.contextAction('paste')">Paste Element <span class="cm-shortcut">Ctrl V</span></div>
+  <div class="cm-item" onclick="app.contextAction('duplicate')">Duplicate <span class="cm-shortcut">Ctrl D</span></div>
+  <div style="height:1px; background:#e5e5e5; margin:4px 0;"></div>
+  <div class="cm-item" onclick="app.contextAction('front')">Bring to Front <span class="cm-shortcut">]</span></div>
+  <div class="cm-item" onclick="app.contextAction('back')">Send to Back <span class="cm-shortcut">[</span></div>
+  <div style="height:1px; background:#e5e5e5; margin:4px 0;"></div>
+  <div class="cm-item" style="color:#dc2626;" onclick="app.contextAction('delete')">Delete <span class="cm-shortcut">Del</span></div>
+</div>
+
+<script>
+const ICONS = {
+  alignLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="15" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>`,
+  alignCenter: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>`,
+  alignRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="9" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>`,
+  image: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>`
+};
+
+const C_ICONS = {
+  div: `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>`,
+  row: `<rect x="3" y="8" width="18" height="8" rx="1"/><line x1="9" y1="8" x2="9" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/>`,
+  col: `<rect x="8" y="3" width="8" height="18" rx="1"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="15" x2="16" y2="15"/>`,
+  text: `<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>`,
+  image: ICONS.image,
+  button: `<rect x="3" y="7" width="18" height="10" rx="3"/>`,
+  input: `<rect x="3" y="9" width="18" height="6" rx="1"/><line x1="6" y1="12" x2="6" y2="12"/>`,
+  card: `<rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><line x1="4" y1="10" x2="20" y2="10"/>`,
+  divider: `<line x1="3" y1="12" x2="21" y2="12"/>`
+};
+
+const COMPONENTS = [
+  // Layouts
+  { cat: 'Layouts', name: 'Div Box', icon: C_ICONS.div, html: '<div class="canvas-element" data-name="Div" style="width:200px; height:200px; background:#f3f4f6; position:relative;"></div>' },
+  { cat: 'Layouts', name: 'Flex Row', icon: C_ICONS.row, html: '<div class="canvas-element" data-name="Flex Row" style="width:100%; min-height:100px; background:#ffffff; display:flex; flex-direction:row; align-items:center; gap:20px; padding:20px; position:relative;"></div>' },
+  { cat: 'Layouts', name: 'Flex Column', icon: C_ICONS.col, html: '<div class="canvas-element" data-name="Flex Column" style="width:300px; min-height:300px; background:#ffffff; display:flex; flex-direction:column; align-items:center; gap:20px; padding:20px; position:relative;"></div>' },
+  
+  // Basics
+  { cat: 'Basics', name: 'Image', icon: C_ICONS.image, html: '<img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=80" data-name="Image" class="canvas-element" style="width:300px; height:200px; object-fit:cover; border-radius:8px; position:relative;">' },
+  { cat: 'Basics', name: 'Button', icon: C_ICONS.button, html: '<a href="#" class="canvas-element" data-name="Button" style="display:inline-flex; align-items:center; justify-content:center; padding:12px 24px; background:#0d99ff; color:#fff; border-radius:6px; font-weight:600; text-decoration:none; font-family:\'Inter\',sans-serif; position:relative; transition:all 0.3s ease;">Click Me</a>' },
+  { cat: 'Basics', name: 'Input Field', icon: C_ICONS.input, html: '<input type="text" placeholder="Type here..." data-name="Input" class="canvas-element" style="width:250px; padding:12px 16px; border:1px solid #d1d5db; border-radius:6px; font-family:\'Inter\',sans-serif; position:relative; outline:none;">' },
+  { cat: 'Basics', name: 'Divider', icon: C_ICONS.divider, html: '<div class="canvas-element" data-name="Divider" style="width:100%; height:1px; background:#e5e7eb; position:relative;"></div>' },
+
+  // Typography
+  { cat: 'Typography', name: 'Heading', icon: C_ICONS.text, html: '<h1 class="canvas-element" data-name="Heading" style="font-family:\'Inter\',sans-serif; font-size:48px; font-weight:800; color:#111827; margin:0; line-height:1.2; position:relative;">Big Heading</h1>' },
+  { cat: 'Typography', name: 'Paragraph', icon: C_ICONS.text, html: '<p class="canvas-element" data-name="Paragraph" style="font-family:\'Inter\',sans-serif; font-size:16px; color:#4b5563; line-height:1.6; margin:0; max-width:500px; position:relative;">Build anything you want visually. Double click to edit this text directly.</p>' },
+
+  // Pre-built Blocks
+  { cat: 'Blocks', name: 'Navbar', icon: `<rect x="3" y="4" width="18" height="6" rx="1"/>`, html: '<nav class="canvas-element" data-name="Navbar" style="width:100%; height:80px; background:#ffffff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; justify-content:space-between; padding:0 40px; box-sizing:border-box; position:relative;"><div class="canvas-element" style="font-size:24px; font-weight:800; color:#111827; position:relative;">Brand</div><div class="canvas-element" style="display:flex; gap:32px; align-items:center; position:relative;"><a href="#" class="canvas-element" style="color:#4b5563; text-decoration:none; font-weight:500; position:relative;">Home</a><a href="#" class="canvas-element" style="color:#4b5563; text-decoration:none; font-weight:500; position:relative;">Features</a><a href="#" class="canvas-element" style="padding:10px 20px; background:#111827; color:#fff; border-radius:6px; text-decoration:none; font-weight:600; position:relative;">Sign Up</a></div></nav>' },
+  { cat: 'Blocks', name: 'Card', icon: C_ICONS.card, html: '<div class="canvas-element" data-name="Card" style="width:300px; background:#ffffff; border-radius:12px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.1); padding:24px; display:flex; flex-direction:column; gap:16px; position:relative;"><div class="canvas-element" style="width:100%; height:150px; background:#eef2f6; border-radius:6px; position:relative;"></div><h3 class="canvas-element" style="margin:0; font-family:\'Inter\',sans-serif; font-size:20px; color:#111; position:relative;">Card Title</h3><p class="canvas-element" style="margin:0; font-family:\'Inter\',sans-serif; font-size:14px; color:#666; position:relative;">Description of the card goes here. It is fully customizable.</p></div>' },
+  { cat: 'Blocks', name: 'Hero Area', icon: `<rect x="3" y="3" width="18" height="12" rx="2"/>`, html: '<header class="canvas-element" data-name="Hero" style="width:100%; padding:100px 40px; background:#f9fafb; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative;"><h1 class="canvas-element" style="font-family:\'Inter\',sans-serif; font-size:64px; font-weight:800; color:#111827; max-width:800px; margin-bottom:24px; line-height:1.1; position:relative;">Design without limits</h1><p class="canvas-element" style="font-size:20px; color:#4b5563; max-width:600px; margin-bottom:40px; position:relative;">Select any element inside this block. Customize beautifully.</p><a href="#" class="canvas-element" style="padding:16px 32px; background:#0d99ff; color:#fff; border-radius:8px; font-weight:600; text-decoration:none; position:relative;">Get Started</a></header>' }
+];
+
+const UI = {
+  input: (label, val, prop, unit='', isAttr=false) => `
+    <div class="control-row"><span class="control-label">${label}</span>
+      <div class="control-input-wrap"><input type="text" class="control-input" id="prop-${prop}" value="${val}" oninput="app.updateEl('${prop}', this.value, '${unit}', ${isAttr})"></div>
+    </div>`,
+  twoInputs: (l1, v1, p1, l2, v2, p2) => `
+    <div class="control-row-grid">
+      <div class="control-col"><span class="control-label-sm">${l1}</span><input type="text" class="control-input" id="prop-${p1}" value="${v1}" oninput="app.updateEl('${p1}', this.value, '')"></div>
+      <div class="control-col"><span class="control-label-sm">${l2}</span><input type="text" class="control-input" id="prop-${p2}" value="${v2}" oninput="app.updateEl('${p2}', this.value, '')"></div>
+    </div>`,
+  twoInputsLinked: (l1, v1, p1, l2, v2, p2, locked) => `
+    <div class="control-row-grid" style="position:relative; gap:16px;">
+      <div class="control-col"><span class="control-label-sm">${l1}</span><input type="text" class="control-input" id="prop-${p1}" value="${v1}" oninput="app.updateEl('${p1}', this.value, '')"></div>
+      <div style="position:absolute; left:50%; top:60%; transform:translate(-50%, -50%); cursor:pointer; background:#fff; border-radius:4px; border:1px solid #ddd; padding:3px; z-index:2; display:flex; align-items:center; justify-content:center;" onclick="app.toggleLock()">
+         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${locked ? 'var(--accent-blue)' : '#aaa'}" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+      </div>
+      <div class="control-col"><span class="control-label-sm">${l2}</span><input type="text" class="control-input" id="prop-${p2}" value="${v2}" oninput="app.updateEl('${p2}', this.value, '')"></div>
+    </div>`,
+  fourInputs: (l1,v1,p1, l2,v2,p2, l3,v3,p3, l4,v4,p4) => `
+    <div class="control-row-grid-4">
+      <div class="control-col"><span class="control-label-sm">${l1}</span><input type="text" class="control-input" value="${v1}" oninput="app.updateEl('${p1}', this.value, '')"></div>
+      <div class="control-col"><span class="control-label-sm">${l2}</span><input type="text" class="control-input" value="${v2}" oninput="app.updateEl('${p2}', this.value, '')"></div>
+      <div class="control-col"><span class="control-label-sm">${l3}</span><input type="text" class="control-input" value="${v3}" oninput="app.updateEl('${p3}', this.value, '')"></div>
+      <div class="control-col"><span class="control-label-sm">${l4}</span><input type="text" class="control-input" value="${v4}" oninput="app.updateEl('${p4}', this.value, '')"></div>
+    </div>`,
+  color: (label, val, prop) => `
+    <div class="control-row"><span class="control-label">${label}</span>
+      <div class="control-color-wrap">
+         <input type="color" class="control-color-picker" value="${app.rgb2hex(val)}" oninput="app.updateEl('${prop}', this.value); this.nextElementSibling.value=this.value">
+         <input type="text" class="control-input control-color-text" value="${app.rgb2hex(val)}" oninput="app.updateEl('${prop}', this.value); this.previousElementSibling.value=this.value">
+      </div>
+    </div>`,
+  colorClearable: (label, val, prop) => `
+    <div class="control-row"><span class="control-label">${label}</span>
+      <div class="control-color-wrap" style="position:relative;">
+         <input type="color" class="control-color-picker" value="${app.rgb2hex(val)}" oninput="app.updateEl('${prop}', this.value); this.nextElementSibling.value=this.value">
+         <input type="text" class="control-input control-color-text" value="${val ? app.rgb2hex(val) : 'NONE'}" oninput="app.updateEl('${prop}', this.value); this.previousElementSibling.value=this.value">
+         ${val ? `<span style="position:absolute; right:8px; cursor:pointer; color:#999; font-size:14px; font-weight:bold;" onclick="app.updateEl('${prop}', ''); app.showElementProperties(app.state.selected)">×</span>` : ''}
+      </div>
+    </div>`,
+  select: (label, val, prop, optsMap) => `
+    <div class="control-row"><span class="control-label">${label}</span>
+      <select class="control-select" onchange="app.updateEl('${prop}', this.value)">
+        ${Object.keys(optsMap).map(k => `<option value="${k}" ${val===k?'selected':''}>${optsMap[k]}</option>`).join('')}
+      </select>
+    </div>`,
+  segmented: (prop, val, opts) => `
+    <div class="segmented-control">
+      ${opts.map(o => `<div class="sc-item ${val===o.val?'active':''}" onclick="app.updateEl('${prop}', '${o.val}'); app.showElementProperties(app.state.selected)">${o.label}</div>`).join('')}
+    </div>`,
+  slider: (label, val, prop, min, max, unit='') => `
+    <div class="control-row"><span class="control-label">${label}</span>
+      <div style="display:flex; align-items:center; gap:12px; width:100%;">
+        <input type="range" class="control-slider" min="${min}" max="${max}" value="${parseFloat(val)||0}" oninput="app.updateEl('${prop}', this.value, '${unit}'); this.nextElementSibling.value=this.value">
+        <input type="text" class="control-input" style="width:44px; text-align:center; padding:6px; font-weight:600;" value="${parseFloat(val)||0}" oninput="app.updateEl('${prop}', this.value, '${unit}'); this.previousElementSibling.value=this.value">
+      </div>
+    </div>`
+};
+
+const app = {
+  projects: [], activeProjectId: null, historyTimeout: null,
+  state: { selected: null, history: [], historyIndex: -1, clipboard: null },
+  transform: { isMoving: false, isResizing: false, startX: 0, startY: 0, sL: 0, sT: 0, sW: 0, sH: 0, handle: null },
+
+  init() {
+    this.initProjects(); this.renderPalette(); this.bindEvents(); this.setupTabs(); this.bindContextMenu();
+  },
+
+  initProjects() {
+    const saved = localStorage.getItem('dd-projects-v7');
+    if(saved) this.projects = JSON.parse(saved);
+    else this.projects = [{ id: Date.now().toString(), name: 'Landing Page', html: '' }];
+    this.loadProject(this.projects[0].id);
+  },
+  renderProjectTabs() {
+    document.getElementById('project-tabs').innerHTML = this.projects.map(p => `
+      <div class="p-tab ${p.id === this.activeProjectId ? 'active' : ''}" onclick="app.loadProject('${p.id}')">
+        ${p.name} ${this.projects.length > 1 ? `<span class="p-close" onclick="event.stopPropagation(); app.closeProject('${p.id}')">×</span>` : ''}
+      </div>
+    `).join('') + `<div class="p-tab add-tab" onclick="app.newProject()">+</div>`;
+  },
+  loadProject(id) {
+    this.activeProjectId = id; const p = this.projects.find(x => x.id === id);
+    document.getElementById('canvas').innerHTML = p.html || '';
+    this.state.history = [p.html || '']; this.state.historyIndex = 0;
+    this.selectElement(null); this.renderProjectTabs();
+    this.buildHoverStyles();
+  },
+  newProject() { const id = Date.now().toString(); this.projects.push({ id, name: 'Project ' + (this.projects.length + 1), html: '' }); this.loadProject(id); },
+  closeProject(id) {
+    this.projects = this.projects.filter(x => x.id !== id);
+    if(this.activeProjectId === id) this.loadProject(this.projects[0].id); else this.renderProjectTabs();
+    this.saveProjectState(true);
+  },
+  saveProjectState(skipHistory = false, debounced = false) {
+    const html = document.getElementById('canvas').innerHTML;
+    const p = this.projects.find(x => x.id === this.activeProjectId); if(p) p.html = html;
+    localStorage.setItem('dd-projects-v7', JSON.stringify(this.projects));
+    if(!skipHistory) {
+      const save = () => { this.state.history = this.state.history.slice(0, this.state.historyIndex + 1); this.state.history.push(html); this.state.historyIndex++; };
+      if(debounced) { clearTimeout(this.historyTimeout); this.historyTimeout = setTimeout(save, 500); } else save();
+    }
+  },
+  undo() { if(this.state.historyIndex > 0) { this.state.historyIndex--; document.getElementById('canvas').innerHTML = this.state.history[this.state.historyIndex]; this.selectElement(null); this.buildHoverStyles(); } },
+
+  setupTabs() {
+    document.querySelectorAll('.sidebar-left .sidebar-tab').forEach(t => {
+      t.onclick = (e) => {
+        document.querySelectorAll('.sidebar-left .sidebar-tab, .sidebar-left .tab-content').forEach(x => x.classList.remove('active'));
+        e.target.classList.add('active'); document.getElementById('tab-' + e.target.dataset.tab).classList.add('active');
+        if(e.target.dataset.tab === 'layers') this.renderLayers();
+      };
+    });
+  },
+  renderPalette() {
+    const cats = {}; COMPONENTS.forEach((c, i) => { if(!cats[c.cat]) cats[c.cat] = []; c.index = i; cats[c.cat].push(c); });
+    document.getElementById('palette-categories').innerHTML = Object.entries(cats).map(([cat, comps]) => `
+      <div style="font-size:10px; font-weight:700; color:#888; text-transform:uppercase; margin:16px 0 10px 0; letter-spacing:0.5px;">${cat}</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        ${comps.map(c => `<div class="palette-card" data-index="${c.index}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg><span style="font-size:11px; font-weight:600;">${c.name}</span></div>`).join('')}
+      </div>
+    `).join('');
+  },
+
+  buildHoverStyles() {
+     let css = '';
+     document.querySelectorAll('.canvas-element').forEach(el => {
+         const d = el.dataset; let hoverCss = '';
+         
+         const curScale = parseFloat(d.scale) || 1;
+         const hScale = d.hoverScale !== undefined && d.hoverScale !== '' ? parseFloat(d.hoverScale) : curScale;
+         const curRot = parseFloat(d.rotate) || 0;
+         const hRot = d.hoverRotate !== undefined && d.hoverRotate !== '' ? parseFloat(d.hoverRotate) : curRot;
+         
+         if(hScale !== curScale || hRot !== curRot) { hoverCss += `transform: rotate(${hRot}deg) scale(${hScale}) !important; `; }
+         if(d.hoverBg) hoverCss += `background: ${d.hoverBg} !important; `;
+         if(d.hoverColor) hoverCss += `color: ${d.hoverColor} !important; `;
+         
+         const curOp = parseFloat(window.getComputedStyle(el).opacity) || 1;
+         const hOp = d.hoverOpacity !== undefined && d.hoverOpacity !== '' ? parseFloat(d.hoverOpacity)/100 : curOp;
+         if(Math.abs(hOp - curOp) > 0.01) { hoverCss += `opacity: ${hOp} !important; `; }
+         
+         if(hoverCss !== '') {
+             let elId = el.id; if(!elId) { elId = 'el_' + Math.random().toString(36).substr(2, 9); el.id = elId; }
+             css += `#${elId}:hover { ${hoverCss} }\n`;
+             const dur = d.hoverDuration || 0.3;
+             el.style.transition = `all ${dur}s cubic-bezier(0.4, 0, 0.2, 1)`;
+         } else {
+             if(el.style.transition.includes('all')) el.style.transition = '';
+         }
+     });
+     
+     let styleTag = document.getElementById('dd-dynamic-styles');
+     if(!styleTag) { styleTag = document.createElement('style'); styleTag.id = 'dd-dynamic-styles'; document.head.appendChild(styleTag); }
+     styleTag.innerHTML = css;
+  },
+
+  bindEvents() {
+    let isDragging = false; let ghost = null; let dragSrc = null; let snapTargets = [];
+    const canvas = document.getElementById('canvas'); const container = document.getElementById('canvas-container');
+
+    document.addEventListener('mousedown', e => {
+      const card = e.target.closest('.palette-card');
+      if(card) { dragSrc = card; isDragging = true; ghost = card.cloneNode(true); ghost.style.position = 'fixed'; ghost.style.opacity = '0.9'; ghost.style.boxShadow = 'var(--shadow-lg)'; ghost.style.zIndex = '9999'; document.body.appendChild(ghost); }
+    });
+
+    canvas.addEventListener('dblclick', e => {
+      const el = e.target;
+      if(el !== canvas && ['P','H1','H2','H3','H4','SPAN','A','BUTTON','DIV'].includes(el.tagName)) {
+        if(el.children.length === 0 || el.tagName === 'P') { el.contentEditable = true; el.focus(); }
+      }
+    });
+    canvas.addEventListener('focusout', e => { if(e.target.contentEditable === 'true') { e.target.contentEditable = false; this.saveProjectState(); } });
+
+    canvas.addEventListener('mousedown', e => {
+      if(e.button === 2 || e.target.contentEditable === 'true' || e.target.closest('.resize-handle') || e.target.closest('.layer-actions')) return;
+      let el = e.target; if(el === canvas || el === container) { this.selectElement(null); return; }
+      this.selectElement(el);
+      
+      if(window.getComputedStyle(el).position === 'absolute') {
+        this.transform.isMoving = true; this.transform.startX = e.clientX; this.transform.startY = e.clientY;
+        this.transform.sL = parseFloat(el.style.left) || 0; this.transform.sT = parseFloat(el.style.top) || 0;
+        
+        snapTargets = [];
+        Array.from(canvas.children).forEach(child => {
+           if(child === el || child.tagName === 'STYLE' || child.classList.contains('snap-line')) return;
+           const r = child.getBoundingClientRect(); const cR = container.getBoundingClientRect();
+           snapTargets.push({ l: r.left - cR.left, r: r.right - cR.left, t: r.top - cR.top, b: r.bottom - cR.top, cx: (r.left + r.width/2) - cR.left, cy: (r.top + r.height/2) - cR.top });
+        });
+        const cW = canvas.offsetWidth; const cH = canvas.offsetHeight;
+        snapTargets.push({ l: 0, r: cW, t: 0, b: cH, cx: cW/2, cy: cH/2 });
+        e.preventDefault();
+      }
+    });
+
+    document.getElementById('selection-box').addEventListener('mousedown', e => {
+      if(e.button === 2) return;
+      if(e.target.classList.contains('resize-handle')) {
+        this.transform.isResizing = true; this.transform.handle = e.target.dataset.dir;
+        this.transform.startX = e.clientX; this.transform.startY = e.clientY;
+        const el = this.state.selected; const rect = el.getBoundingClientRect();
+        this.transform.sW = rect.width; this.transform.sH = rect.height;
+        this.transform.sL = parseFloat(el.style.left) || 0; this.transform.sT = parseFloat(el.style.top) || 0;
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('mousemove', e => {
+      if(isDragging && ghost) { ghost.style.left = e.clientX + 10 + 'px'; ghost.style.top = e.clientY + 10 + 'px'; }
+      
+      const el = this.state.selected; if(!el) return;
+
+      if(this.transform.isMoving) {
+        document.querySelectorAll('.multi-snap').forEach(s => s.remove());
+        let nx = this.transform.sL + (e.clientX - this.transform.startX);
+        let ny = this.transform.sT + (e.clientY - this.transform.startY);
+        const elW = el.offsetWidth; const elH = el.offsetHeight;
+        let finalX = nx, finalY = ny; let snapX = false, snapY = false; const thresh = 6;
+        
+        snapTargets.forEach(t => {
+           if(!snapX) {
+              const xs = [t.l, t.cx, t.r]; const myXs = [nx, nx + elW/2, nx + elW];
+              for(let tgt of xs) {
+                 for(let i=0; i<3; i++) {
+                    if(Math.abs(myXs[i] - tgt) < thresh) {
+                       finalX = tgt - (i===0?0:(i===1?elW/2:elW)); snapX = true;
+                       let line = document.createElement('div'); line.className = 'snap-line multi-snap'; line.style.display = 'block'; line.style.top = '0'; line.style.bottom = '0'; line.style.width = '1px'; line.style.left = tgt + 'px'; container.appendChild(line);
+                       break;
+                    }
+                 }
+                 if(snapX) break;
+              }
+           }
+           if(!snapY) {
+              const ys = [t.t, t.cy, t.b]; const myYs = [ny, ny + elH/2, ny + elH];
+              for(let tgt of ys) {
+                 for(let i=0; i<3; i++) {
+                    if(Math.abs(myYs[i] - tgt) < thresh) {
+                       finalY = tgt - (i===0?0:(i===1?elH/2:elH)); snapY = true;
+                       let line = document.createElement('div'); line.className = 'snap-line multi-snap'; line.style.display = 'block'; line.style.left = '0'; line.style.right = '0'; line.style.height = '1px'; line.style.top = tgt + 'px'; container.appendChild(line);
+                       break;
+                    }
+                 }
+                 if(snapY) break;
+              }
+           }
+        });
+        el.style.left = finalX + 'px'; el.style.top = finalY + 'px';
+        this.updateSelectionBox(); this.updatePropPanelRealtime(el);
+      }
+      else if(this.transform.isResizing) {
+        let dx = e.clientX - this.transform.startX; let dy = e.clientY - this.transform.startY;
+        let newW = this.transform.sW, newH = this.transform.sH, newL = this.transform.sL, newT = this.transform.sT;
+        if(this.transform.handle.includes('e')) newW += dx;
+        if(this.transform.handle.includes('s')) newH += dy;
+        if(this.transform.handle.includes('w')) { newW -= dx; newL += dx; }
+        if(this.transform.handle.includes('n')) { newH -= dy; newT += dy; }
+        
+        if(el.dataset.lockAspect === 'true') {
+           const ratio = parseFloat(el.dataset.aspectRatio) || 1;
+           if (Math.abs(dx) > Math.abs(dy)) newH = Math.round(newW / ratio);
+           else newW = Math.round(newH * ratio);
+        }
+
+        if(newW >= 10) { el.style.width = newW + 'px'; if(el.style.position === 'absolute' && this.transform.handle.includes('w')) el.style.left = newL + 'px'; }
+        if(newH >= 10) { el.style.height = newH + 'px'; if(el.style.position === 'absolute' && this.transform.handle.includes('n')) el.style.top = newT + 'px'; }
+        this.updateSelectionBox(); this.updatePropPanelRealtime(el);
+      }
+    });
+
+    document.addEventListener('mouseup', e => {
+      if(isDragging) {
+        isDragging = false; if(ghost) ghost.remove();
+        const rect = container.getBoundingClientRect();
+        if(e.clientX > rect.left && e.clientX < rect.right && e.clientY > rect.top) {
+          const comp = COMPONENTS[dragSrc.dataset.index];
+          const temp = document.createElement('div'); temp.innerHTML = comp.html.trim();
+          const newEl = temp.firstChild; newEl.id = 'el_' + Math.random().toString(36).substr(2, 9);
+          newEl.style.position = 'absolute';
+          newEl.style.left = (e.clientX - rect.left - 20) + 'px'; newEl.style.top = (e.clientY - rect.top - 20) + 'px';
+          canvas.appendChild(newEl); this.selectElement(newEl); this.saveProjectState();
+        }
+        dragSrc = null;
+      }
+      if(this.transform.isMoving || this.transform.isResizing) {
+        this.transform.isMoving = false; this.transform.isResizing = false;
+        document.querySelectorAll('.multi-snap').forEach(s => s.remove());
+        this.saveProjectState();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if(document.activeElement.contentEditable === 'true' || document.activeElement.tagName === 'INPUT') return;
+      if((e.key === 'Delete' || e.key === 'Backspace') && this.state.selected) { e.preventDefault(); this.state.selected.remove(); this.selectElement(null); this.saveProjectState(); }
+      if(e.ctrlKey && e.key === 'c') { e.preventDefault(); this.contextAction('copy'); }
+      if(e.ctrlKey && e.key === 'v') { e.preventDefault(); this.contextAction('paste'); }
+      if(e.ctrlKey && e.key === 'd') { e.preventDefault(); this.contextAction('duplicate'); }
+      if(e.ctrlKey && e.key === 'z') { e.preventDefault(); this.undo(); }
+    });
+  },
+
+  selectElement(el) {
+    this.state.selected = el; this.updateSelectionBox();
+    if(el) this.showElementProperties(el); else this.showPageProperties();
+    if(document.getElementById('tab-layers').classList.contains('active')) this.renderLayers();
+  },
+
+  updateSelectionBox() {
+    const box = document.getElementById('selection-box'); const el = this.state.selected;
+    if(!el || el === document.getElementById('canvas')) { box.style.display = 'none'; return; }
+    
+    const oldTrans = el.style.transform; const r = el.dataset.rotate || 0;
+    el.style.transform = `scale(${el.dataset.scale || 1})`; 
+    
+    const rect = el.getBoundingClientRect(); const cRect = document.getElementById('canvas-container').getBoundingClientRect();
+    
+    box.style.display = 'block'; box.style.top = (rect.top - cRect.top) + 'px'; box.style.left = (rect.left - cRect.left) + 'px';
+    box.style.width = rect.width + 'px'; box.style.height = rect.height + 'px';
+    
+    el.style.transform = oldTrans; box.style.transform = `rotate(${r}deg)`; 
+    document.getElementById('selection-label').innerText = el.dataset.name || el.tagName.toLowerCase();
+  },
+
+  updatePropPanelRealtime(el) {
+     const leftIn = document.getElementById('prop-left'); const topIn = document.getElementById('prop-top');
+     const wIn = document.getElementById('prop-width'); const hIn = document.getElementById('prop-height');
+     if(leftIn) leftIn.value = Math.round(parseFloat(el.style.left)||0);
+     if(topIn) topIn.value = Math.round(parseFloat(el.style.top)||0);
+     if(wIn) wIn.value = Math.round(parseFloat(el.style.width)||el.offsetWidth);
+     if(hIn) hIn.value = Math.round(parseFloat(el.style.height)||el.offsetHeight);
+  },
+
+  val(prop) { return this.state.selected ? (window.getComputedStyle(this.state.selected)[prop] || '') : ''; },
+
+  showPageProperties() {
+    document.getElementById('props-content').innerHTML = `
+      <div class="prop-section"><div class="prop-title">Canvas Settings</div>${UI.color('Background', window.getComputedStyle(document.getElementById('canvas-container')).backgroundColor, 'bgCanvas')}</div>`;
+  },
+
+  toggleLock() {
+      const el = this.state.selected; if(!el) return;
+      const locked = el.dataset.lockAspect === 'true'; el.dataset.lockAspect = !locked;
+      if(!locked) {
+         const w = parseFloat(el.style.width) || el.offsetWidth;
+         const h = parseFloat(el.style.height) || el.offsetHeight;
+         if(h > 0) el.dataset.aspectRatio = w / h;
+      }
+      this.showElementProperties(el);
+  },
+
+  showElementProperties(el) {
+    const v = (p) => this.val(p); const d = el.dataset; let html = '';
+    
+    if(el.tagName === 'IMG') {
+       html += `<div class="prop-section"><div class="prop-title">Image Source</div>
+         <button class="btn-secondary" style="margin-bottom:12px;" onclick="document.getElementById('img-upload').click()">${ICONS.image} Upload Image</button>
+         <input type="file" id="img-upload" style="display:none;" accept="image/*" onchange="app.uploadImage(this)">
+         ${UI.input('Or URL', el.src, 'src', '', true)}
+       </div>`;
+    }
+    if(el.tagName === 'A' || el.closest('a')) {
+       const a = el.tagName === 'A' ? el : el.closest('a');
+       html += `<div class="prop-section"><div class="prop-title">Link Destination</div>${UI.input('URL', a.href, 'href', '', true)}</div>`;
+    }
+
+    // Position & Size & Spacing
+    const posOpts = [ {label: 'Flow Layout', val: 'relative'}, {label: 'Free Layout', val: 'absolute'} ];
+    let currentPos = v('position'); if(currentPos === 'static') currentPos = 'relative';
+    html += `<div class="prop-section"><div class="prop-title">Layout & Size</div>
+      ${UI.segmented('position', currentPos, posOpts)}
+      ${UI.twoInputsLinked('Width', parseFloat(el.style.width)||0, 'width', 'Height', parseFloat(el.style.height)||0, 'height', el.dataset.lockAspect === 'true')}
+      ${currentPos === 'absolute' ? UI.twoInputs('X (Left)', parseFloat(el.style.left)||0, 'left', 'Y (Top)', parseFloat(el.style.top)||0, 'top') : ''}
+    </div>`;
+
+    html += `<div class="prop-section"><div class="prop-title">Inner Spacing (Padding)</div>
+        ${UI.fourInputs('Top', parseFloat(v('paddingTop'))||0, 'paddingTop', 'Right', parseFloat(v('paddingRight'))||0, 'paddingRight', 'Bottom', parseFloat(v('paddingBottom'))||0, 'paddingBottom', 'Left', parseFloat(v('paddingLeft'))||0, 'paddingLeft')}
+    </div>`;
+
+    // Typography
+    if(['P','H1','H2','H3','H4','SPAN','A','BUTTON','DIV'].includes(el.tagName) && el.innerText.trim() !== '') {
+      const fonts = {'Inter':'Inter', 'Roboto':'Roboto', 'Playfair Display':'Playfair Display', 'Montserrat':'Montserrat', 'JetBrains Mono':'JetBrains Mono', 'Pacifico':'Pacifico'};
+      const fontWeights = { '400': 'Normal', '500': 'Medium', '600': 'Semi Bold', '700': 'Bold', '800': 'Extra Bold' };
+      const aligns = [ {label: ICONS.alignLeft, val: 'left'}, {label: ICONS.alignCenter, val: 'center'}, {label: ICONS.alignRight, val: 'right'} ];
+      html += `<div class="prop-section"><div class="prop-title">Typography</div>
+        ${UI.select('Font', v('fontFamily').replace(/["']/g, '').split(',')[0] || 'Inter', 'fontFamily', fonts)}
+        ${UI.select('Weight', v('fontWeight')||'400', 'fontWeight', fontWeights)}
+        ${UI.slider('Size', parseFloat(v('fontSize'))||16, 'fontSize', 10, 120, 'px')}
+        <div class="control-row"><span class="control-label">Align</span><div style="flex:1">${UI.segmented('textAlign', v('textAlign')||'left', aligns)}</div></div>
+        ${UI.color('Color', v('color'), 'color')}
+      </div>`;
+    }
+
+    // Background
+    const fillTypeOpts = [ {label: 'Solid', val: 'solid'}, {label: 'Gradient', val: 'gradient'} ];
+    const fillType = d.fillType || 'solid';
+    html += `<div class="prop-section"><div class="prop-title">Background Fill</div>
+      ${UI.segmented('fill-type', fillType, fillTypeOpts)}`;
+    if(fillType === 'solid') {
+      html += `${UI.color('Color', d.solidColor || v('backgroundColor'), 'solidColor')}`;
+    } else {
+      html += `${UI.color('Color 1', d['gradient-c1'] || '#0d99ff', 'gradient-c1')}
+               ${UI.color('Color 2', d['gradient-c2'] || '#0052cc', 'gradient-c2')}
+               ${UI.slider('Angle', parseFloat(d['gradient-angle'])||90, 'gradient-angle', 0, 360, 'deg')}`;
+    }
+    html += `</div>`;
+    
+    if(el.tagName === 'IMG') {
+       html += `<div class="prop-section"><div class="prop-title">Image Adjustments</div>
+         ${UI.slider('Brightness', d.brightness||100, 'brightness', 0, 200, '%')}
+         ${UI.slider('Contrast', d.contrast||100, 'contrast', 0, 200, '%')}
+         ${UI.slider('Grayscale', d.grayscale||0, 'grayscale', 0, 100, '%')}
+         ${UI.slider('Blur', d.blur||0, 'blur', 0, 20, 'px')}
+       </div>`;
+    }
+
+    html += `<div class="prop-section"><div class="prop-title">Transform</div>
+       ${UI.slider('Rotate', parseFloat(d.rotate)||0, 'rotate', -180, 180, 'deg')}
+       ${UI.slider('Scale', parseFloat(d.scale)||1, 'scale', 0.1, 3, '')}
+    </div>`;
+
+    const borderStyles = { 'none': 'None', 'solid': 'Solid', 'dashed': 'Dashed', 'dotted': 'Dotted' };
+    html += `<div class="prop-section"><div class="prop-title">Stroke & Corners</div>
+      ${UI.slider('Radius', parseFloat(v('borderRadius'))||0, 'borderRadius', 0, 100, 'px')}
+      ${UI.select('Stroke', v('borderStyle')||'none', 'borderStyle', borderStyles)}
+      ${v('borderStyle')!=='none' ? UI.slider('Width', parseFloat(v('borderWidth'))||0, 'borderWidth', 0, 20, 'px') : ''}
+      ${v('borderStyle')!=='none' ? UI.color('Color', v('borderColor'), 'borderColor') : ''}
+    </div>`;
+
+    html += `<div class="prop-section"><div class="prop-title">Drop Shadow</div>
+      ${UI.color('Color', d.shadowColor || '#000000', 'shadowColor')}
+      ${UI.slider('Opacity', parseFloat(d.shadowOpacity)||0, 'shadowOpacity', 0, 100, '%')}
+      <div style="margin-top:12px;"></div>
+      ${UI.twoInputs('X Offset', parseFloat(d.shadowX)||0, 'shadowX', 'Y Offset', parseFloat(d.shadowY)||4, 'shadowY')}
+      ${UI.twoInputs('Blur', parseFloat(d.shadowBlur)||0, 'shadowBlur', 'Spread', parseFloat(d.shadowSpread)||0, 'shadowSpread')}
+    </div>`;
+
+    const scrollAnims = { 'none': 'None', 'fade-up': 'Fade Up', 'zoom-in': 'Zoom In', 'slide-right': 'Slide Right' };
+    html += `<div class="prop-section"><div class="prop-title">Scroll Animations</div>
+      ${UI.slider('Alpha (Opacity)', (parseFloat(v('opacity'))||1)*100, 'opacity', 0, 100, '%')}
+      <div style="margin-top:12px;"></div>
+      ${UI.select('On Scroll', d.aos||'none', 'aos', scrollAnims)}
+    </div>`;
+
+    // Advanced Hover State
+    html += `<div class="prop-section" style="background:#fcfcfc; border-left:3px solid var(--accent-blue); padding-left:13px;"><div class="prop-title" style="color:var(--accent-blue);">Hover State (Interactive)</div>
+      ${UI.twoInputs('Scale', d.hoverScale !== undefined ? parseFloat(d.hoverScale) : (parseFloat(d.scale)||1), 'hoverScale', 'Rotate (°)', d.hoverRotate !== undefined ? parseFloat(d.hoverRotate) : (parseFloat(d.rotate)||0), 'hoverRotate')}
+      <div style="margin-top:12px;"></div>
+      ${UI.colorClearable('Bg Color', d.hoverBg || '', 'hoverBg')}
+      ${UI.colorClearable('Text Color', d.hoverColor || '', 'hoverColor')}
+      <div style="margin-top:12px;"></div>
+      ${UI.slider('Hover Opacity', d.hoverOpacity !== undefined ? parseFloat(d.hoverOpacity) : (parseFloat(v('opacity'))||1)*100, 'hoverOpacity', 0, 100, '%')}
+      ${UI.slider('Speed (s)', parseFloat(d.hoverDuration) || 0.3, 'hoverDuration', 0.1, 2.0, '')}
+    </div>`;
+
+    document.getElementById('props-content').innerHTML = html;
+  },
+
+  updateEl(prop, val, unit='', isAttr=false) {
+    if(prop === 'bgCanvas') { document.getElementById('canvas-container').style.backgroundColor = val; this.saveProjectState(false, true); return; }
+    const el = this.state.selected; if(!el) return;
+    
+    let finalVal = val;
+    if(val !== '' && !isNaN(val) && !isAttr && typeof val !== 'boolean' && !['opacity','zIndex','fontWeight','lineHeight','gradient-angle','brightness','contrast','grayscale','blur','rotate','scale','shadowOpacity','shadowX','shadowY','shadowBlur','shadowSpread','hoverScale','hoverRotate','hoverOpacity','hoverDuration'].includes(prop)) finalVal = val + 'px';
+
+    if(isAttr) {
+      if(val==='') el.removeAttribute(prop); else el.setAttribute(prop, finalVal);
+    } 
+    else if(prop.startsWith('hover')) {
+       if(val === '') delete el.dataset[prop]; else el.dataset[prop] = val;
+       this.buildHoverStyles(); this.saveProjectState(false, true); return;
+    }
+    else if(prop === 'width' && el.dataset.lockAspect === 'true') {
+       const ratio = parseFloat(el.dataset.aspectRatio); const num = parseFloat(val);
+       if(!isNaN(num) && ratio) { el.style.height = Math.round(num / ratio) + 'px'; const hIn = document.getElementById('prop-height'); if(hIn) hIn.value = Math.round(num / ratio); el.style.width = finalVal; }
+    }
+    else if(prop === 'height' && el.dataset.lockAspect === 'true') {
+       const ratio = parseFloat(el.dataset.aspectRatio); const num = parseFloat(val);
+       if(!isNaN(num) && ratio) { el.style.width = Math.round(num * ratio) + 'px'; const wIn = document.getElementById('prop-width'); if(wIn) wIn.value = Math.round(num * ratio); el.style.height = finalVal; }
+    }
+    else if(['brightness','contrast','grayscale','blur'].includes(prop)) {
+       el.dataset[prop] = val;
+       const b = el.dataset.brightness || 100; const c = el.dataset.contrast || 100; const g = el.dataset.grayscale || 0; const bl = el.dataset.blur || 0;
+       el.style.filter = `brightness(${b}%) contrast(${c}%) grayscale(${g}%) blur(${bl}px)`;
+    }
+    else if(['rotate','scale'].includes(prop)) {
+       el.dataset[prop] = val; const r = el.dataset.rotate || 0; const s = el.dataset.scale || 1;
+       el.style.transform = `rotate(${r}deg) scale(${s})`;
+       this.buildHoverStyles(); // Rebuild hover relative to base scale
+    }
+    else if(prop === 'fontFamily') {
+       el.style.fontFamily = `"${val}", sans-serif`;
+       if(!document.getElementById('font-'+val.replace(/\s/g,''))) {
+           const link = document.createElement('link'); link.id = 'font-'+val.replace(/\s/g,''); link.rel = 'stylesheet'; link.href = `https://fonts.googleapis.com/css2?family=${val.replace(/\s/g,'+')}:wght@400;500;600;700;800&display=swap`;
+           document.head.appendChild(link);
+       }
+    }
+    else if(prop === 'aos') { el.dataset.aos = val; }
+    else if(prop === 'opacity') { el.style.opacity = parseFloat(val)/100; }
+    else if(prop.startsWith('gradient-')) {
+       el.dataset[prop] = val; const c1 = el.dataset['gradient-c1'] || '#0d99ff'; const c2 = el.dataset['gradient-c2'] || '#0052cc'; const ang = el.dataset['gradient-angle'] || '90';
+       el.style.background = `linear-gradient(${ang}deg, ${c1}, ${c2})`;
+    }
+    else if(prop === 'fill-type') {
+       el.dataset.fillType = val;
+       if(val === 'solid') el.style.background = el.dataset.solidColor || '#ffffff';
+       else { const c1 = el.dataset['gradient-c1'] || '#0d99ff'; const c2 = el.dataset['gradient-c2'] || '#0052cc'; const ang = el.dataset['gradient-angle'] || '90'; el.style.background = `linear-gradient(${ang}deg, ${c1}, ${c2})`; }
+    }
+    else if(prop === 'solidColor') { el.dataset.solidColor = val; if(el.dataset.fillType !== 'gradient') el.style.background = val; }
+    else if(['shadowX','shadowY','shadowBlur','shadowSpread','shadowColor','shadowOpacity'].includes(prop)) {
+       el.dataset[prop] = val;
+       const x = el.dataset.shadowX || 0; const y = el.dataset.shadowY || 4; const b = el.dataset.shadowBlur || 0; const s = el.dataset.shadowSpread || 0;
+       const hex = el.dataset.shadowColor || '#000000'; const op = (parseFloat(el.dataset.shadowOpacity) || 0) / 100;
+       
+       if(op === 0) { el.style.boxShadow = 'none'; }
+       else {
+           let c;
+           if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
+               let cStr = hex.substring(1).split(''); if(cStr.length === 3) cStr = [cStr[0], cStr[0], cStr[1], cStr[1], cStr[2], cStr[2]];
+               c = '0x'+cStr.join('');
+               el.style.boxShadow = `${x}px ${y}px ${b}px ${s}px rgba(${(c>>16)&255},${(c>>8)&255},${c&255},${op})`;
+           } else { el.style.boxShadow = `${x}px ${y}px ${b}px ${s}px rgba(0,0,0,${op})`; }
+       }
+    }
+    else { el.style[prop] = finalVal; }
+    
+    this.updateSelectionBox(); this.saveProjectState(false, true);
+  },
+
+  uploadImage(input) {
+    const file = input.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => { 
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas'); let w = img.width; let h = img.height; const MAX = 1600;
+            if(w > MAX || h > MAX) { if(w > h) { h = Math.round(h * (MAX/w)); w = MAX; } else { w = Math.round(w * (MAX/h)); h = MAX; } }
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const optimizedBase64 = canvas.toDataURL('image/webp', 0.85);
+            this.updateEl('src', optimizedBase64, '', true); 
+            this.showElementProperties(this.state.selected);
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  },
+
+  rgb2hex(rgb) {
+    if(!rgb || rgb === 'rgba(0, 0, 0, 0)' || rgb === 'transparent') return '#ffffff';
+    const match = rgb.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if(!match) return rgb; return "#" + match.slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('');
+  },
+
+  renderLayers() {
+    const build = (parent, level) => {
+      let html = '';
+      const children = Array.from(parent.children).filter(el => el.classList.contains('canvas-element')).reverse();
+      children.forEach(el => {
+        const tag = el.dataset.name || el.tagName.toLowerCase();
+        el.dataset.tempRef = Math.random().toString();
+        html += `
+          <div class="layer-item ${this.state.selected === el ? 'active':''}" style="padding-left:${8+level*12}px">
+             <div style="flex:1; cursor:pointer;" onclick="app.selectLayerElement('${el.dataset.tempRef}')">${tag}</div>
+             <div class="layer-actions">
+                <div class="layer-btn" title="Bring Forward (Up)" onclick="app.moveLayer('${el.dataset.tempRef}', 1)">▲</div>
+                <div class="layer-btn" title="Send Backward (Down)" onclick="app.moveLayer('${el.dataset.tempRef}', -1)">▼</div>
+             </div>
+          </div>`;
+        if(el.children.length > 0) html += build(el, level+1);
+      }); return html;
+    };
+    document.getElementById('layers-list').innerHTML = build(document.getElementById('canvas'), 0);
+  },
+  
+  moveLayer(ref, dir) {
+    const el = document.querySelector(`[data-temp-ref="${ref}"]`); if(!el) return;
+    if(dir === 1 && el.nextElementSibling) { el.parentNode.insertBefore(el.nextElementSibling, el); } 
+    if(dir === -1 && el.previousElementSibling) { el.parentNode.insertBefore(el, el.previousElementSibling); } 
+    this.renderLayers(); this.saveProjectState();
+  },
+
+  selectLayerElement(ref) { const el = document.querySelector(`[data-temp-ref="${ref}"]`); if(el) this.selectElement(el); },
+
+  bindContextMenu() {
+    const menu = document.getElementById('context-menu');
+    document.getElementById('canvas-container').addEventListener('contextmenu', e => {
+      e.preventDefault(); const el = e.target.classList.contains('canvas-element') ? e.target : e.target.closest('.canvas-element');
+      if(el) this.selectElement(el);
+      menu.style.display = 'block'; menu.style.left = e.clientX + 'px'; menu.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('click', e => { if(!e.target.closest('#context-menu')) menu.style.display = 'none'; });
+  },
+  contextAction(type) {
+    const el = this.state.selected; document.getElementById('context-menu').style.display = 'none';
+    if(!el) return;
+    if(type==='copy') this.state.clipboard = el.cloneNode(true);
+    if(type==='paste' && this.state.clipboard) { const n = this.state.clipboard.cloneNode(true); n.id=''; n.style.left=(parseFloat(n.style.left)||0)+20+'px'; n.style.top=(parseFloat(n.style.top)||0)+20+'px'; document.getElementById('canvas').appendChild(n); this.selectElement(n); this.saveProjectState(); }
+    if(type==='duplicate') { const n = el.cloneNode(true); n.id=''; n.style.left=(parseFloat(n.style.left)||0)+20+'px'; n.style.top=(parseFloat(n.style.top)||0)+20+'px'; el.parentNode.appendChild(n); this.selectElement(n); this.saveProjectState(); }
+    if(type==='delete') { el.remove(); this.selectElement(null); this.saveProjectState(); }
+    
+    // Layer Ordering via actual DOM Node placement (fixes nested stacking contexts)
+    if(type==='front' && el.parentNode) { 
+        el.parentNode.appendChild(el); // Move to very end (Top layer visually)
+        this.saveProjectState(); if(document.getElementById('tab-layers').classList.contains('active')) this.renderLayers();
+    }
+    if(type==='back' && el.parentNode) { 
+        if(el.parentNode.firstElementChild !== el) el.parentNode.insertBefore(el, el.parentNode.firstElementChild); // Move to very start (Bottom layer visually)
+        this.saveProjectState(); if(document.getElementById('tab-layers').classList.contains('active')) this.renderLayers();
+    }
+  },
+  setDevice(w, btn) { 
+    document.querySelectorAll('.btn-icon').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    document.getElementById('canvas-container').style.width = w; setTimeout(()=>this.updateSelectionBox(), 350); 
+  },
+
+  importHTML() {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = '.html';
+    input.onchange = (e) => {
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+         const parser = new DOMParser(); const doc = parser.parseFromString(ev.target.result, 'text/html');
+         let content = '';
+         if(doc.body) {
+             const elements = Array.from(doc.body.children).filter(el => !['SCRIPT','STYLE'].includes(el.tagName));
+             const addClass = (node) => { if(node.nodeType === 1 && !['STYLE','SCRIPT','LINK'].includes(node.tagName)) { node.classList.add('canvas-element'); Array.from(node.children).forEach(addClass); } };
+             elements.forEach(el => { addClass(el); content += el.outerHTML; });
+             if(doc.body.style.backgroundColor) document.getElementById('canvas-container').style.backgroundColor = doc.body.style.backgroundColor;
+         }
+         const newId = Date.now().toString();
+         this.projects.push({ id: newId, name: file.name.replace('.html',''), html: content });
+         this.loadProject(newId); this.saveProjectState(true);
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  },
+
+  exportHTML() {
+    const clone = document.getElementById('canvas').cloneNode(true);
+    let hasAOS = false;
+    clone.querySelectorAll('*').forEach(el => { 
+        if(el.dataset.aos && el.dataset.aos !== 'none') hasAOS = true;
+        el.removeAttribute('data-temp-ref'); el.classList.remove('canvas-element'); if(el.classList.length===0) el.removeAttribute('class'); 
+    });
+    let fontLinks = ''; document.querySelectorAll('link[id^="font-"]').forEach(l => fontLinks += l.outerHTML + '\n');
+    
+    const dyn = document.getElementById('dd-dynamic-styles');
+    const dynamicCss = dyn ? dyn.innerHTML : '';
+    
+    let aosCss = '', aosJs = '';
+    if(hasAOS) {
+       aosCss = `\n[data-aos] { opacity: 0; transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); }\n[data-aos="fade-up"] { transform: translateY(40px); }\n[data-aos="zoom-in"] { transform: scale(0.9); }\n[data-aos="slide-right"] { transform: translateX(-40px); }\n[data-aos].aos-animate { opacity: 1; transform: translate(0) scale(1); }`;
+       aosJs = `\n<script>const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('aos-animate'); })); document.querySelectorAll('[data-aos]').forEach(e => obs.observe(e));<\/script>`;
+    }
+    const styles = `<style>\nbody{margin:0;font-family:'Inter',sans-serif;background:${document.getElementById('canvas-container').style.backgroundColor||'#fff'}}\n* {box-sizing:border-box}\n${dynamicCss}\n${aosCss}</style>`;
+    const html = `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n${fontLinks}${styles}\n</head>\n<body>\n${clone.innerHTML}\n${aosJs}</body>\n</html>`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:"text/html"})); a.download = "drag-and-design-export.html"; a.click();
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => app.init());
+</script>
+</body>
+</html>
